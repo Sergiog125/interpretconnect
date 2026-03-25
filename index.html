@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="InterpretConnect">
+<meta name="theme-color" content="#c0392b">
+<link rel="manifest" href="manifest.json">
+<title>InterpretConnect — SODS</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #f5f2ed;
+  --surface: #ffffff;
+  --surface2: #eceae4;
+  --border: #e0dbd2;
+  --text: #1a1714;
+  --text-muted: #7a746c;
+  --accent: #c0392b;
+  --accent-soft: #fdecea;
+  --green: #1a7a52;
+  --green-soft: #e6f4ee;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --blue: #1d4ed8;
+  --blue-soft: #eff6ff;
+  --radius: 14px;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+}
+
+/* ===== APP SHELL ===== */
+#login-screen, #app { position: fixed; inset: 0; }
+
+#app {
+  display: none;
+  flex-direction: column;
+}
+
+/* ===== LOGIN ===== */
+#login-screen {
+  background: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.login-box {
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 36px 28px;
+  width: 100%;
+  max-width: 380px;
+}
+
+.login-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+.login-logo span { color: var(--accent); }
+.login-tagline { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.role-card {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg);
+}
+.role-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+.role-card .icon { font-size: 26px; margin-bottom: 5px; }
+.role-card .rname { font-weight: 700; font-size: 13px; }
+.role-card .rdesc { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+.demo-hint {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.8;
+  margin-bottom: 18px;
+}
+.demo-hint strong { color: var(--text); }
+
+.btn-login {
+  width: 100%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  padding: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+
+/* ===== TOP BAR ===== */
+.topbar {
+  background: var(--text);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  flex-shrink: 0;
+  z-index: 200;
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; }
+.topbar-logo { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 800; }
+.topbar-logo span { color: var(--accent); }
+.user-pill {
+  display: flex; align-items: center; gap: 7px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 20px;
+  padding: 4px 10px 4px 4px;
+  font-size: 12px;
+}
+.user-pill .av {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 11px;
+}
+.btn-logout-sm {
+  background: none; border: none; color: rgba(255,255,255,0.6);
+  font-size: 18px; cursor: pointer; padding: 4px 8px;
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* ===== SCROLL CONTENT ===== */
+.scroll-content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(72px + var(--safe-bottom));
+}
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding-bottom: var(--safe-bottom);
+  z-index: 200;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 4px 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  background: none;
+  font-family: 'DM Sans', sans-serif;
+}
+.nav-item .nav-icon { font-size: 22px; margin-bottom: 2px; transition: transform 0.15s; }
+.nav-item .nav-label { font-size: 10px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.02em; }
+.nav-item.active .nav-label { color: var(--accent); }
+.nav-item.active .nav-icon { transform: translateY(-2px); }
+.nav-badge {
+  position: absolute;
+  top: 6px; right: calc(50% - 18px);
+  background: var(--accent);
+  color: white;
+  font-size: 9px; font-weight: 800;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.nav-item { position: relative; }
+
+/* ===== PAGES ===== */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== SECTION PADDING ===== */
+.section { padding: 16px; }
+.section + .section { padding-top: 0; }
+
+/* ===== PAGE HEADER ===== */
+.page-header {
+  padding: 16px 16px 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.page-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; }
+.page-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 16px;
+  margin: 0 16px 12px;
+}
+.card-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+
+/* ===== STAT ROW ===== */
+.stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 0 16px 12px; }
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 10px;
+  text-align: center;
+}
+.stat-num { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; }
+.stat-lbl { font-size: 10px; color: var(--text-muted); font-weight: 600; margin-top: 3px; line-height: 1.3; }
+
+/* ===== BADGES ===== */
+.badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 20px;
+}
+.bg-green { background: var(--green-soft); color: var(--green); }
+.bg-amber { background: var(--amber-soft); color: var(--amber); }
+.bg-red { background: var(--accent-soft); color: var(--accent); }
+.bg-blue { background: var(--blue-soft); color: var(--blue); }
+.bg-gray { background: var(--surface2); color: var(--text-muted); }
+
+/* ===== LIST ITEMS ===== */
+.list-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.list-item:last-child { border-bottom: none; }
+.av-circle {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 14px; flex-shrink: 0;
+}
+.list-info { flex: 1; min-width: 0; }
+.list-name { font-weight: 700; font-size: 14px; }
+.list-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+/* ===== REQUEST CARDS ===== */
+.req-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin: 0 16px 10px;
+}
+.req-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+.req-title { font-weight: 700; font-size: 14px; }
+.req-posted { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.req-meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.req-meta-item { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+.req-meta-item strong { color: var(--text); }
+.req-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); gap: 8px; }
+.assigned-chips { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; }
+.chip-av { width: 26px; height: 26px; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.assigned-name { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lang-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; background: var(--surface2); border-radius: 6px; flex-shrink: 0; }
+
+/* ===== MAP ===== */
+.map-container {
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 0 16px 12px;
+  border: 1px solid var(--border);
+  position: relative;
+}
+#map-counselor, #map-interpreter { height: 260px; width: 100%; }
+.map-legend {
+  position: absolute;
+  bottom: 10px; left: 10px;
+  background: rgba(255,255,255,0.95);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 11px;
+  z-index: 500;
+  line-height: 1.8;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+/* ===== TOGGLE ===== */
+.toggle-row {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin: 0 16px 10px;
+}
+.toggle-switch { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: #ccc; border-radius: 26px; cursor: pointer; transition: 0.3s;
+}
+.toggle-slider:before {
+  content: ''; position: absolute;
+  width: 20px; height: 20px;
+  left: 3px; top: 3px;
+  background: white; border-radius: 50%; transition: 0.3s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+input:checked + .toggle-slider { background: var(--green); }
+input:checked + .toggle-slider:before { transform: translateX(22px); }
+.toggle-text strong { display: block; font-weight: 700; font-size: 14px; }
+.toggle-text small { color: var(--text-muted); font-size: 12px; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 9px 14px; border-radius: 10px;
+  font-size: 13px; font-weight: 700;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer; border: none; transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-green { background: var(--green); color: white; }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+.btn-full { width: 100%; justify-content: center; padding: 14px; font-size: 15px; border-radius: var(--radius); }
+.btn:active { transform: scale(0.97); opacity: 0.9; }
+
+/* ===== HOURS ===== */
+.hours-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 0 16px 8px;
+}
+.hours-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.hours-info { flex: 1; }
+.hours-title { font-weight: 700; font-size: 13px; }
+.hours-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+/* ===== SECTION LABEL ===== */
+.slabel {
+  font-size: 11px; font-weight: 800;
+  letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--text-muted); padding: 8px 16px 6px;
+}
+
+/* ===== PENALTY BAR ===== */
+.penalty-bar {
+  background: var(--accent-soft); border: 1px solid #f5c6c2;
+  border-radius: 8px; padding: 8px 12px;
+  font-size: 12px; color: var(--accent);
+  display: flex; align-items: center; gap: 6px;
+  margin: 0 0 10px;
+}
+
+/* ===== INTERPRETER CARD (counselor view) ===== */
+.interp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin: 0 16px 10px;
+}
+.interp-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.interp-name { font-weight: 700; font-size: 14px; }
+.interp-langs { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+.lang-chip { display: inline-block; background: var(--surface2); border-radius: 5px; padding: 2px 6px; font-size: 11px; font-weight: 700; margin: 2px 2px 0 0; }
+.interp-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.55); z-index: 1000;
+  align-items: flex-end; justify-content: center;
+  padding: 0;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  padding: 24px 20px;
+  padding-bottom: calc(24px + var(--safe-bottom));
+  width: 100%; max-width: 480px;
+  max-height: 90vh; overflow-y: auto;
+  animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+.modal-title { font-family: 'Syne', sans-serif; font-size: 19px; font-weight: 800; margin-bottom: 4px; }
+.modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+.modal-footer { display: flex; gap: 10px; margin-top: 20px; }
+
+/* ===== FORMS ===== */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 5px; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: 11px 13px;
+  border: 1.5px solid var(--border); border-radius: 10px;
+  font-size: 14px; font-family: 'DM Sans', sans-serif;
+  background: var(--bg); color: var(--text);
+  outline: none; -webkit-appearance: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); background: white; }
+.form-textarea { resize: none; height: 70px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ===== TOAST ===== */
+#toast {
+  position: fixed; bottom: calc(72px + 12px + var(--safe-bottom));
+  left: 16px; right: 16px;
+  background: var(--text); color: white;
+  padding: 13px 18px; border-radius: 12px;
+  font-size: 14px; font-weight: 600;
+  z-index: 9999; text-align: center;
+  transform: translateY(20px); opacity: 0;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+
+/* ===== MAP SESSION DETAIL ===== */
+.session-location-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin: 0 16px 12px;
+  display: flex; align-items: center; gap: 12px;
+}
+.loc-icon { font-size: 26px; flex-shrink: 0; }
+.loc-info { flex: 1; }
+.loc-title { font-weight: 700; font-size: 14px; }
+.loc-address { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.loc-dist { font-size: 12px; color: var(--green); font-weight: 700; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">Interpret<span>Connect</span></div>
+    <div class="login-tagline">Saskatoon Open Door Society · Interpreter Coordination</div>
+    <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px">Sign in as</div>
+    <div class="role-grid">
+      <div class="role-card selected" id="rc-counselor" onclick="selectRole('counselor')">
+        <div class="icon">🧑‍💼</div>
+        <div class="rname">Counselor</div>
+        <div class="rdesc">SODS Staff</div>
+      </div>
+      <div class="role-card" id="rc-interpreter" onclick="selectRole('interpreter')">
+        <div class="icon">🌐</div>
+        <div class="rname">Interpreter</div>
+        <div class="rdesc">Volunteer</div>
+      </div>
+    </div>
+    <div class="demo-hint">
+      <strong>Demo:</strong><br>
+      🧑‍💼 Counselor: sarah@sods.ca<br>
+      🌐 Interpreter: carlos@email.com
+    </div>
+    <button class="btn-login" onclick="doLogin()">Sign In →</button>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app" style="display:none;flex-direction:column;height:100%">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-logo">Interpret<span>Connect</span></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="user-pill">
+        <div class="av" id="top-av">SM</div>
+        <span id="top-name" style="font-size:12px;font-weight:600">Sarah</span>
+      </div>
+      <button class="btn-logout-sm" onclick="doLogout()">⏏</button>
+    </div>
+  </div>
+
+  <!-- Scroll area -->
+  <div class="scroll-content" id="scroll-content">
+    <!-- Pages injected here -->
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav" id="bottom-nav"></div>
+</div>
+
+<!-- ===== MODAL: New Request ===== -->
+<div class="modal-overlay" id="modal-request">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📋 Post Request</div>
+    <div class="modal-sub">Interpreters will be notified automatically</div>
+    <div class="form-group">
+      <label class="form-label">Appointment Type</label>
+      <select class="form-select" id="req-type">
+        <option>Legal consultation (lawyer)</option>
+        <option>Counselor session</option>
+        <option>Court appearance</option>
+        <option>Medical appointment</option>
+        <option>Government office</option>
+        <option>Zoom / Virtual session</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="req-date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Time</label>
+        <input type="time" class="form-input" id="req-time" value="10:00">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Duration</label>
+        <select class="form-select">
+          <option>1 hour</option>
+          <option>1.5 hours</option>
+          <option>2 hours</option>
+          <option>3 hours</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Language</label>
+        <select class="form-select" id="req-lang">
+          <option>Spanish</option>
+          <option>Arabic</option>
+          <option>Tigrinya</option>
+          <option>Somali</option>
+          <option>Punjabi</option>
+          <option>Mandarin</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Location</label>
+      <select class="form-select" id="req-loc">
+        <option value="sods">SODS Main Office — 463 Duchess St</option>
+        <option value="court">Saskatoon Court of Queen's Bench — 520 Spadina Cres E</option>
+        <option value="hospital">St. Paul's Hospital — 1702 20th St W</option>
+        <option value="legal">McKercher LLP — 374 3rd Ave S</option>
+        <option value="virtual">Virtual (Zoom link will be sent)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <textarea class="form-textarea" placeholder="Any special context..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('modal-request')">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="submitRequest()">Post Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: Log Hours ===== -->
+<div class="modal-overlay" id="modal-hours">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⏱ Log Hours</div>
+    <div class="modal-sub">Submit to counselor for approval & payment</div>
+    <div class="form-group">
+      <label class="form-label">Assignment</label>
+      <select class="form-select">
+        <option>Legal consultation — Mar 22</option>
+        <option>Counselor session — Mar 23</option>
+        <option>Zoom — Immigration — Mar 20</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start</label>
+        <input type="time" class="form-input" value="10:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">End</label>
+        <input type="time" class="form-input" value="11:30">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Format</label>
+      <select class="form-select">
+        <option>In-person</option>
+        <option>Zoom / Video call</option>
+        <option>Phone</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes for counselor</label>
+      <textarea class="form-textarea" placeholder="Optional..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('modal-hours')">Cancel</button>
+      <button class="btn btn-green" style="flex:2" onclick="submitHours()">Submit for Approval</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Leaflet JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+<script>
+// ===== DATA =====
+let currentRole = 'counselor';
+let userAvailable = true;
+let locationShared = false;
+let mapsInitialized = {};
+
+const SASKATOON = [52.1332, -106.6700];
+
+const LOCATIONS = {
+  sods:     { name: 'SODS Main Office', address: '463 Duchess St, Saskatoon', coords: [52.1401, -106.6712] },
+  court:    { name: "Court of Queen's Bench", address: '520 Spadina Cres E', coords: [52.1280, -106.6430] },
+  hospital: { name: "St. Paul's Hospital", address: '1702 20th St W', coords: [52.1198, -106.7039] },
+  legal:    { name: 'McKercher LLP', address: '374 3rd Ave S', coords: [52.1249, -106.6681] },
+  virtual:  { name: 'Virtual (Zoom)', address: 'Link sent by email', coords: null },
+};
+
+const interpreters = [
+  { id: 1, name: 'Carlos Reyes',   initials: 'CR', langs: ['Spanish','English'], available: true,  coords: [52.1380, -106.6650], color: '#c0392b', penalized: false },
+  { id: 2, name: 'Amina Hassan',   initials: 'AH', langs: ['Somali','Arabic'],   available: true,  coords: [52.1450, -106.6900], color: '#1a7a52', penalized: false },
+  { id: 3, name: 'Priya Sharma',   initials: 'PS', langs: ['Punjabi','Hindi'],   available: false, coords: null,                 color: '#7c3aed', penalized: false },
+  { id: 4, name: 'Dawit Tesfaye',  initials: 'DT', langs: ['Tigrinya','Amharic'],available: true,  coords: [52.1310, -106.6550], color: '#d97706', penalized: true  },
+  { id: 5, name: 'Mei Lin',        initials: 'ML', langs: ['Mandarin','Cantonese'],available:false, coords: null,                color: '#0891b2', penalized: false },
+];
+
+let requests = [
+  { id:1, type:'Legal consultation (lawyer)', lang:'Spanish', date:'Mar 22', time:'10:00 AM', duration:'1.5h', urgent:true,  loc:'legal',    assigned:[1], status:'assigned' },
+  { id:2, type:'Counselor session',           lang:'Somali',  date:'Mar 23', time:'2:00 PM',  duration:'1h',   urgent:false, loc:'sods',     assigned:[2], status:'assigned' },
+  { id:3, type:'Court appearance',            lang:'Arabic',  date:'Mar 24', time:'9:00 AM',  duration:'3h',   urgent:false, loc:'court',    assigned:[],  status:'open'     },
+  { id:4, type:'Medical appointment',         lang:'Tigrinya',date:'Mar 25', time:'11:00 AM', duration:'1h',   urgent:false, loc:'hospital', assigned:[],  status:'open'     },
+];
+
+let hoursLog = [
+  { id:1, assignment:'Legal consultation', date:'Mar 18', hours:1.5, format:'In-person', status:'approved' },
+  { id:2, assignment:'Counselor session',  date:'Mar 15', hours:1.0, format:'In-person', status:'approved' },
+  { id:3, assignment:'Zoom — Immigration', date:'Mar 20', hours:2.0, format:'Zoom',      status:'pending'  },
+];
+
+// ===== NAV CONFIG =====
+const counselorNav = [
+  { id:'home',         icon:'📊', label:'Home'    },
+  { id:'map',          icon:'🗺️',  label:'Map'     },
+  { id:'requests',     icon:'📋', label:'Requests' },
+  { id:'hours-review', icon:'✅', label:'Approve'  },
+];
+const interpreterNav = [
+  { id:'availability', icon:'🟢', label:'Status'  },
+  { id:'open-jobs',    icon:'📋', label:'Jobs'    },
+  { id:'my-map',       icon:'🗺️',  label:'Map'    },
+  { id:'my-hours',     icon:'⏱',  label:'Hours'  },
+];
+
+// ===== LOGIN =====
+function selectRole(r) {
+  currentRole = r;
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('rc-' + r).classList.add('selected');
+}
+
+function doLogin() {
+  const isC = currentRole === 'counselor';
+  document.getElementById('top-av').textContent = isC ? 'SM' : 'CR';
+  document.getElementById('top-name').textContent = isC ? 'Sarah' : 'Carlos';
+  document.getElementById('login-screen').style.display = 'none';
+  const app = document.getElementById('app');
+  app.style.display = 'flex';
+  renderNav();
+  const firstPage = isC ? 'home' : 'availability';
+  showPage(firstPage);
+}
+
+function doLogout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  mapsInitialized = {};
+}
+
+// ===== NAV =====
+function renderNav() {
+  const nav = currentRole === 'counselor' ? counselorNav : interpreterNav;
+  const openCount = requests.filter(r => r.status === 'open').length;
+  const pendingCount = hoursLog.filter(h => h.status === 'pending').length;
+  document.getElementById('bottom-nav').innerHTML = nav.map(n => {
+    let badge = '';
+    if (n.id === 'requests' && openCount > 0) badge = `<div class="nav-badge">${openCount}</div>`;
+    if (n.id === 'hours-review' && pendingCount > 0) badge = `<div class="nav-badge">${pendingCount}</div>`;
+    if (n.id === 'open-jobs' && openCount > 0) badge = `<div class="nav-badge">${openCount}</div>`;
+    return `<button class="nav-item" id="nav-${n.id}" onclick="showPage('${n.id}')">${badge}<span class="nav-icon">${n.icon}</span><span class="nav-label">${n.label}</span></button>`;
+  }).join('');
+}
+
+function showPage(id) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navBtn = document.getElementById('nav-' + id);
+  if (navBtn) navBtn.classList.add('active');
+
+  const renderers = {
+    'home':          renderHome,
+    'map':           renderMapCounselor,
+    'requests':      renderRequests,
+    'hours-review':  renderHoursReview,
+    'availability':  renderAvailability,
+    'open-jobs':     renderOpenJobs,
+    'my-map':        renderMapInterpreter,
+    'my-hours':      renderMyHours,
+  };
+
+  const content = document.getElementById('scroll-content');
+  if (renderers[id]) {
+    content.innerHTML = renderers[id]();
+    content.scrollTop = 0;
+    // Init maps after render
+    if (id === 'map') initMapCounselor();
+    if (id === 'my-map') initMapInterpreter();
+  }
+}
+
+// ===== COUNSELOR: HOME =====
+function renderHome() {
+  const avail = interpreters.filter(i => i.available).length;
+  const open  = requests.filter(r => r.status === 'open').length;
+  const pend  = hoursLog.filter(h => h.status === 'pending').length;
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Good morning 👋</div>
+        <div class="page-sub">Friday, March 20 · SODS Dashboard</div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-num" style="color:var(--green)">${avail}</div><div class="stat-lbl">Available now</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--accent)">${open}</div><div class="stat-lbl">Open requests</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--amber)">${pend}</div><div class="stat-lbl">Hours pending</div></div>
+    </div>
+    <div class="slabel">🚨 Urgent Today</div>
+    ${requests.filter(r=>r.urgent).map(r=>renderReqCard(r)).join('') || '<div class="card" style="color:var(--text-muted);font-size:13px;text-align:center;padding:24px">No urgent requests</div>'}
+    <div class="slabel">Available Interpreters</div>
+    <div class="card">
+      ${interpreters.filter(i=>i.available).map(i=>`
+        <div class="list-item">
+          <div class="av-circle" style="background:${i.color}22;color:${i.color}">${i.initials}</div>
+          <div class="list-info">
+            <div class="list-name">${i.name}</div>
+            <div class="list-sub">${i.langs.join(' · ')}${i.coords ? ' · 📍 Sharing location' : ''}</div>
+          </div>
+          <span class="badge bg-green">● On</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ===== COUNSELOR: MAP =====
+function renderMapCounselor() {
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">🗺️ Live Map</div>
+        <div class="page-sub">Available interpreters & session locations</div>
+      </div>
+    </div>
+    <div class="map-container">
+      <div id="map-counselor"></div>
+      <div class="map-legend">
+        <div><span class="legend-dot" style="background:#1a7a52"></span>Available interpreter</div>
+        <div><span class="legend-dot" style="background:#c0392b"></span>Session location</div>
+      </div>
+    </div>
+    <div class="slabel">Session Locations</div>
+    ${requests.map(r => {
+      const loc = LOCATIONS[r.loc];
+      const interp = r.assigned.map(id => interpreters.find(i=>i.id===id)).filter(Boolean);
+      return `
+        <div class="session-location-card">
+          <div class="loc-icon">${r.loc === 'virtual' ? '💻' : '📍'}</div>
+          <div class="loc-info">
+            <div class="loc-title">${r.type} · ${r.lang}</div>
+            <div class="loc-address">${loc.name} · ${r.date} ${r.time}</div>
+            ${interp.length > 0 ? `<div class="loc-dist" style="color:var(--green)">✓ ${interp.map(i=>i.name).join(', ')}</div>` : '<div class="loc-dist" style="color:var(--amber)">⚡ Needs interpreter</div>'}
+          </div>
+        </div>`;
+    }).join('')}
+  `;
+}
+
+function initMapCounselor() {
+  if (mapsInitialized['counselor']) return;
+  mapsInitialized['counselor'] = true;
+  setTimeout(() => {
+    const map = L.map('map-counselor', { zoomControl: false }).setView(SASKATOON, 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap', maxZoom: 18
+    }).addTo(map);
+
+    // Interpreter markers (green)
+    interpreters.filter(i => i.available && i.coords).forEach(i => {
+      const icon = L.divIcon({
+        html: `<div style="background:${i.color};color:white;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)">${i.initials}</div>`,
+        className: '', iconSize: [34, 34], iconAnchor: [17, 17]
+      });
+      L.marker(i.coords, { icon }).addTo(map)
+        .bindPopup(`<strong>${i.name}</strong><br>${i.langs.join(', ')}<br><span style="color:#1a7a52">● Available</span>`);
+    });
+
+    // Session location markers (red pin)
+    requests.forEach(r => {
+      const loc = LOCATIONS[r.loc];
+      if (!loc.coords) return;
+      const icon = L.divIcon({
+        html: `<div style="background:#c0392b;color:white;border-radius:10px 10px 10px 0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)">📅</div>`,
+        className: '', iconSize: [30, 30], iconAnchor: [0, 30]
+      });
+      L.marker(loc.coords, { icon }).addTo(map)
+        .bindPopup(`<strong>${r.type}</strong><br>${loc.name}<br>${r.date} · ${r.time}<br><em>${r.lang}</em>`);
+    });
+  }, 100);
+}
+
+// ===== COUNSELOR: REQUESTS =====
+function renderRequests() {
+  const open   = requests.filter(r => r.status === 'open');
+  const assigned = requests.filter(r => r.status === 'assigned');
+  return `
+    <div class="page-header">
+      <div><div class="page-title">Requests</div><div class="page-sub">${open.length} open · ${assigned.length} assigned</div></div>
+      <button class="btn btn-primary btn-sm" onclick="openModal('modal-request')">+ New</button>
+    </div>
+    <div class="slabel">Open (${open.length})</div>
+    ${open.map(r=>renderReqCard(r)).join('') || '<div class="card" style="color:var(--text-muted);font-size:13px;text-align:center;padding:24px">All requests assigned ✓</div>'}
+    <div class="slabel">Assigned (${assigned.length})</div>
+    ${assigned.map(r=>renderReqCard(r)).join('')}
+  `;
+}
+
+function renderReqCard(r) {
+  const loc = LOCATIONS[r.loc];
+  const assigned = r.assigned.map(id => interpreters.find(i=>i.id===id)).filter(Boolean);
+  const statusBadge = r.status === 'open'
+    ? `<span class="badge bg-amber">⚡ Open</span>`
+    : `<span class="badge bg-green">✓ Assigned</span>`;
+  const urgentTag = r.urgent ? `<span class="badge bg-red" style="margin-right:5px">🚨 Urgent</span>` : '';
+  const assignBtn = currentRole === 'interpreter' && r.status === 'open' && !r.assigned.includes(1)
+    ? `<button class="btn btn-green btn-sm" onclick="selfAssign(${r.id})">✋ Assign Me</button>`
+    : currentRole === 'counselor' && r.status === 'open'
+    ? `<button class="btn btn-primary btn-sm" onclick="quickAssign(${r.id})">Assign →</button>`
+    : '';
+  return `
+    <div class="req-card">
+      <div class="req-top">
+        <div>
+          <div>${urgentTag}${statusBadge}</div>
+          <div class="req-title" style="margin-top:5px">${r.type}</div>
+          <div class="req-posted">${loc.name}</div>
+        </div>
+        <span class="lang-tag">${r.lang}</span>
+      </div>
+      <div class="req-meta">
+        <div class="req-meta-item">📅 <strong>${r.date}</strong></div>
+        <div class="req-meta-item">🕐 <strong>${r.time}</strong></div>
+        <div class="req-meta-item">⏱ <strong>${r.duration}</strong></div>
+      </div>
+      <div class="req-footer">
+        <div class="assigned-chips">
+          ${assigned.length > 0
+            ? assigned.map(i=>`<div class="chip-av" style="background:${i.color}22;color:${i.color}">${i.initials}</div>`).join('') + `<span class="assigned-name">${assigned.map(i=>i.name).join(', ')}</span>`
+            : `<span style="font-size:11px;color:var(--text-muted)">No interpreter yet</span>`}
+        </div>
+        ${assignBtn}
+      </div>
+    </div>`;
+}
+
+// ===== COUNSELOR: HOURS REVIEW =====
+function renderHoursReview() {
+  const pending  = hoursLog.filter(h => h.status === 'pending');
+  const approved = hoursLog.filter(h => h.status === 'approved');
+  return `
+    <div class="page-header">
+      <div><div class="page-title">Hours Approval</div><div class="page-sub">${pending.length} pending · ${approved.length} approved</div></div>
+    </div>
+    ${pending.length > 0 ? `
+      <div class="slabel">⏳ Pending Review</div>
+      ${pending.map(h=>`
+        <div class="hours-row">
+          <div class="hours-icon" style="background:var(--amber-soft)">📋</div>
+          <div class="hours-info">
+            <div class="hours-title">${h.assignment}</div>
+            <div class="hours-sub">${h.date} · ${h.hours}h · ${h.format} · Carlos Reyes</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <button class="btn btn-green btn-sm" onclick="approveH(${h.id})">✓</button>
+            <button class="btn btn-secondary btn-sm" onclick="rejectH(${h.id})">✗</button>
+          </div>
+        </div>
+      `).join('')}
+    ` : ''}
+    <div class="slabel">✅ Approved</div>
+    ${approved.map(h=>`
+      <div class="hours-row">
+        <div class="hours-icon" style="background:var(--green-soft)">✅</div>
+        <div class="hours-info">
+          <div class="hours-title">${h.assignment}</div>
+          <div class="hours-sub">${h.date} · ${h.hours}h · ${h.format}</div>
+        </div>
+        <span class="badge bg-green">Approved</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+// ===== INTERPRETER: AVAILABILITY =====
+function renderAvailability() {
+  return `
+    <div class="page-header">
+      <div><div class="page-title">My Status</div><div class="page-sub">Control your availability & location</div></div>
+    </div>
+    <div class="toggle-row">
+      <label class="toggle-switch">
+        <input type="checkbox" ${userAvailable?'checked':''} onchange="toggleAvail(this)">
+        <span class="toggle-slider"></span>
+      </label>
+      <div class="toggle-text">
+        <strong>${userAvailable ? '🟢 Available' : '⚫ Unavailable'}</strong>
+        <small>${userAvailable ? 'Counselors can assign you' : 'Hidden from counselors'}</small>
+      </div>
+    </div>
+    <div class="toggle-row">
+      <label class="toggle-switch">
+        <input type="checkbox" ${locationShared?'checked':''} onchange="toggleLoc(this)">
+        <span class="toggle-slider"></span>
+      </label>
+      <div class="toggle-text">
+        <strong>${locationShared ? '📍 Location On' : '📍 Location Off'}</strong>
+        <small>${locationShared ? 'Counselors see your area for same-day jobs' : 'Your location is private'}</small>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">My Languages</div>
+      <span class="lang-chip" style="background:var(--accent-soft);color:var(--accent);font-size:13px;padding:5px 10px">🇪🇸 Spanish</span>
+      <span class="lang-chip" style="font-size:13px;padding:5px 10px">🇬🇧 English</span>
+    </div>
+    <div class="card">
+      <div class="card-title">March 2026</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0">
+        <div style="text-align:center;padding:10px">
+          <div style="font-family:Syne,sans-serif;font-size:26px;font-weight:800;color:var(--green)">4.5h</div>
+          <div style="font-size:10px;color:var(--text-muted);font-weight:700">Approved hrs</div>
+        </div>
+        <div style="text-align:center;padding:10px;border-left:1px solid var(--border);border-right:1px solid var(--border)">
+          <div style="font-family:Syne,sans-serif;font-size:26px;font-weight:800">3</div>
+          <div style="font-size:10px;color:var(--text-muted);font-weight:700">Assignments</div>
+        </div>
+        <div style="text-align:center;padding:10px">
+          <div style="font-family:Syne,sans-serif;font-size:26px;font-weight:800;color:var(--accent)">0</div>
+          <div style="font-size:10px;color:var(--text-muted);font-weight:700">No-shows</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== INTERPRETER: OPEN JOBS =====
+function renderOpenJobs() {
+  const myLangs = ['Spanish','English'];
+  const mine  = requests.filter(r => myLangs.includes(r.lang) && r.assigned.length < 2);
+  const other = requests.filter(r => !myLangs.includes(r.lang));
+  return `
+    <div class="page-header">
+      <div><div class="page-title">Open Jobs</div><div class="page-sub">Self-assign to requests</div></div>
+    </div>
+    <div class="slabel">✅ Matching Your Languages</div>
+    ${mine.length > 0 ? mine.map(r=>renderReqCard(r)).join('') : '<div class="card" style="color:var(--text-muted);font-size:13px;text-align:center;padding:24px">No open jobs in Spanish right now</div>'}
+    ${other.length > 0 ? `<div class="slabel">Other Languages</div>${other.map(r=>renderReqCard(r)).join('')}` : ''}
+  `;
+}
+
+// ===== INTERPRETER: MAP =====
+function renderMapInterpreter() {
+  const myJobs = requests.filter(r => r.assigned.includes(1));
+  return `
+    <div class="page-header">
+      <div><div class="page-title">🗺️ Session Map</div><div class="page-sub">See where your sessions are located</div></div>
+    </div>
+    <div class="map-container">
+      <div id="map-interpreter"></div>
+      <div class="map-legend">
+        <div><span class="legend-dot" style="background:#c0392b"></span>Session location</div>
+        <div><span class="legend-dot" style="background:#1a7a52"></span>Your location</div>
+      </div>
+    </div>
+    <div class="slabel">My Upcoming Sessions</div>
+    ${myJobs.length > 0 ? myJobs.map(r => {
+      const loc = LOCATIONS[r.loc];
+      return `
+        <div class="session-location-card">
+          <div class="loc-icon">${r.loc === 'virtual' ? '💻' : '📍'}</div>
+          <div class="loc-info">
+            <div class="loc-title">${r.type}</div>
+            <div class="loc-address">${loc.name} · ${loc.address}</div>
+            <div class="loc-dist">${r.date} · ${r.time} · ${r.duration}</div>
+          </div>
+          ${r.loc !== 'virtual' ? `<button class="btn btn-secondary btn-sm" onclick="showToast('📍 Opening in Maps...')">Directions</button>` : '<span class="badge bg-blue">Zoom</span>'}
+        </div>`;
+    }).join('') : '<div class="card" style="color:var(--text-muted);font-size:13px;text-align:center;padding:24px">No upcoming assignments</div>'}
+
+    <div class="slabel">Open Jobs Near You</div>
+    ${requests.filter(r=>r.status==='open' && ['Spanish','English'].includes(r.lang)).map(r => {
+      const loc = LOCATIONS[r.loc];
+      return `
+        <div class="session-location-card">
+          <div class="loc-icon">⚡</div>
+          <div class="loc-info">
+            <div class="loc-title">${r.type} · ${r.lang}</div>
+            <div class="loc-address">${loc.name}</div>
+            <div class="loc-dist" style="color:var(--amber)">${r.date} · ${r.time}</div>
+          </div>
+          <button class="btn btn-green btn-sm" onclick="selfAssign(${r.id})">Assign Me</button>
+        </div>`;
+    }).join('') || '<div style="padding:0 16px 12px;font-size:13px;color:var(--text-muted)">No open jobs matching your languages</div>'}
+  `;
+}
+
+function initMapInterpreter() {
+  if (mapsInitialized['interpreter']) return;
+  mapsInitialized['interpreter'] = true;
+  setTimeout(() => {
+    const map = L.map('map-interpreter', { zoomControl: false }).setView(SASKATOON, 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap', maxZoom: 18
+    }).addTo(map);
+
+    // Carlos (current interpreter) location
+    const carlosIcon = L.divIcon({
+      html: `<div style="background:#c0392b;color:white;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.35)">CR</div>`,
+      className: '', iconSize: [36,36], iconAnchor: [18,18]
+    });
+    L.marker(interpreters[0].coords, { icon: carlosIcon }).addTo(map)
+      .bindPopup('<strong>You (Carlos Reyes)</strong><br>Downtown Saskatoon');
+
+    // Session locations for assigned + open matching jobs
+    requests.forEach(r => {
+      const loc = LOCATIONS[r.loc];
+      if (!loc.coords) return;
+      const isMine = r.assigned.includes(1);
+      const isOpen = r.status === 'open' && ['Spanish','English'].includes(r.lang);
+      if (!isMine && !isOpen) return;
+      const bg = isMine ? '#1a7a52' : '#d97706';
+      const emoji = isMine ? '📅' : '⚡';
+      const icon = L.divIcon({
+        html: `<div style="background:${bg};color:white;border-radius:10px 10px 10px 0;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:15px;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)">${emoji}</div>`,
+        className: '', iconSize: [32,32], iconAnchor: [0,32]
+      });
+      L.marker(loc.coords, { icon }).addTo(map)
+        .bindPopup(`<strong>${r.type}</strong><br>${loc.name}<br>${loc.address}<br>${r.date} · ${r.time}${isMine ? '<br><span style="color:#1a7a52">✓ Your assignment</span>' : '<br><span style="color:#d97706">⚡ Open job</span>'}`);
+    });
+  }, 100);
+}
+
+// ===== INTERPRETER: MY HOURS =====
+function renderMyHours() {
+  const totalA = hoursLog.filter(h=>h.status==='approved').reduce((s,h)=>s+h.hours,0);
+  const totalP = hoursLog.filter(h=>h.status==='pending').reduce((s,h)=>s+h.hours,0);
+  return `
+    <div class="page-header">
+      <div><div class="page-title">My Hours</div><div class="page-sub">Log sessions for payment</div></div>
+      <button class="btn btn-green btn-sm" onclick="openModal('modal-hours')">+ Log</button>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-num" style="color:var(--green)">${totalA}h</div><div class="stat-lbl">Approved</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--amber)">${totalP}h</div><div class="stat-lbl">Pending</div></div>
+      <div class="stat-box"><div class="stat-num">${totalA+totalP}h</div><div class="stat-lbl">Total Mar</div></div>
+    </div>
+    <div class="slabel">Log</div>
+    ${hoursLog.map(h=>`
+      <div class="hours-row">
+        <div class="hours-icon" style="background:${h.status==='approved'?'var(--green-soft)':'var(--amber-soft)'}">
+          ${h.format==='Zoom'?'💻':h.status==='approved'?'✅':'📋'}
+        </div>
+        <div class="hours-info">
+          <div class="hours-title">${h.assignment}</div>
+          <div class="hours-sub">${h.date} · ${h.hours}h · ${h.format}</div>
+        </div>
+        <span class="badge ${h.status==='approved'?'bg-green':'bg-amber'}">${h.status==='approved'?'✓ Paid':'⏳ Review'}</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+// ===== INTERACTIONS =====
+function toggleAvail(el) {
+  userAvailable = el.checked;
+  interpreters[0].available = userAvailable;
+  showToast(userAvailable ? '🟢 You are now Available' : '⚫ You are now Unavailable');
+  setTimeout(() => showPage('availability'), 300);
+}
+
+function toggleLoc(el) {
+  locationShared = el.checked;
+  interpreters[0].coords = locationShared ? [52.1380, -106.6650] : null;
+  showToast(locationShared ? '📍 Location sharing on' : '📍 Location hidden');
+  mapsInitialized = {};
+  setTimeout(() => showPage('availability'), 300);
+}
+
+function selfAssign(rid) {
+  const r = requests.find(x=>x.id===rid);
+  if (!r) return;
+  if (r.assigned.includes(1)) { showToast('Already assigned'); return; }
+  r.assigned.push(1);
+  r.status = 'assigned';
+  mapsInitialized = {};
+  showToast(r.assigned.length === 1 ? '✅ You are the primary interpreter!' : '✅ You are the backup interpreter');
+  setTimeout(() => showPage('open-jobs'), 300);
+}
+
+function quickAssign(rid) {
+  const r = requests.find(x=>x.id===rid);
+  const avail = interpreters.filter(i => i.available && !r.assigned.includes(i.id) && !i.penalized);
+  if (avail.length > 0) {
+    r.assigned.push(avail[0].id);
+    r.status = 'assigned';
+    showToast(`✅ ${avail[0].name} assigned`);
+    setTimeout(() => showPage('requests'), 300);
+  } else {
+    showToast('⚠️ No available interpreters for this language');
+  }
+}
+
+function approveH(id) {
+  const h = hoursLog.find(x=>x.id===id);
+  if (h) { h.status='approved'; showToast('✅ Hours approved'); setTimeout(()=>showPage('hours-review'),300); }
+}
+
+function rejectH(id) {
+  hoursLog = hoursLog.filter(x=>x.id!==id);
+  showToast('✗ Hours rejected');
+  setTimeout(()=>showPage('hours-review'),300);
+}
+
+function submitRequest() {
+  requests.push({ id:requests.length+1, type:'Counselor session', lang:'Spanish', date:'Mar 28', time:'3:00 PM', duration:'1h', urgent:false, loc:'sods', assigned:[], status:'open' });
+  closeModal('modal-request');
+  renderNav();
+  showToast('📋 Request posted');
+  setTimeout(()=>showPage('requests'),300);
+}
+
+function submitHours() {
+  hoursLog.push({ id:hoursLog.length+1, assignment:'Zoom — Immigration', date:'Mar 20', hours:1.5, format:'Zoom', status:'pending' });
+  closeModal('modal-hours');
+  renderNav();
+  showToast('⏱ Hours submitted for approval');
+  setTimeout(()=>showPage('my-hours'),300);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Close modal on backdrop tap
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// Service Worker for PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
